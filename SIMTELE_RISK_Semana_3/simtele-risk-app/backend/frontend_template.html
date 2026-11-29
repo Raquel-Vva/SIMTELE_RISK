@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIMTELE-RISK · Simulador de riesgo para teleféricos</title>
+<style>
+:root{--navy:#0B2545;--navy2:#13315C;--teal:#12A19A;--amber:#F2A541;--coral:#E4572E;--violet:#6A4C93;--ink:#12202F;--mut:#5C6B7A;--bg:#F4F7FA;--card:#fff;--line:#DCE4EC;--r:18px}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:inherit}
+/* ---------- HERO ---------- */
+.hero{position:relative;overflow:hidden;color:#fff;padding:72px 24px 150px;background:radial-gradient(1200px 500px at 80% -10%,#1d4e89 0%,transparent 60%),linear-gradient(180deg,#071a33 0%,var(--navy) 55%,var(--navy2) 100%)}
+.hero .wrap{max-width:1120px;margin:auto;position:relative;z-index:2}
+.badge{display:inline-flex;gap:8px;align-items:center;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a9c4e0;border:1px solid rgba(255,255,255,.18);padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.05)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(18,161,154,.25)}
+h1{font-size:clamp(38px,6vw,68px);line-height:1.04;margin:22px 0 16px;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--teal),var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.lead{max-width:640px;font-size:19px;color:#c7d8ea}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.stat{padding:12px 18px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.stat b{display:block;font-size:24px}.stat small{color:#a9c4e0}
+.mount{position:absolute;bottom:0;left:0;width:100%;height:210px;z-index:1}
+.cable{position:absolute;left:-5%;top:58%;width:110%;height:2px;background:linear-gradient(90deg,transparent,#7fa3c9 15%,#7fa3c9 85%,transparent);transform:rotate(-4deg);transform-origin:left;z-index:1}
+.gondola{position:absolute;left:-60px;top:calc(58% - 4px);z-index:1;animation:ride 26s linear infinite}
+@keyframes ride{from{left:-6%;margin-top:0}to{left:104%;margin-top:-84px}}
+/* ---------- LAYOUT ---------- */
+main{max-width:1120px;margin:-92px auto 0;padding:0 24px 80px;position:relative;z-index:3}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:20px}
+.card{background:var(--card);border-radius:var(--r);padding:24px;border:1px solid var(--line);box-shadow:0 18px 40px -22px rgba(11,37,69,.45);cursor:pointer;transition:transform .25s,box-shadow .25s;position:relative;overflow:hidden;text-align:left;font:inherit;color:inherit}
+.card:hover,.card:focus-visible{transform:translateY(-6px);box-shadow:0 28px 50px -22px rgba(11,37,69,.55);outline:none}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:var(--c)}
+.card .num{position:absolute;right:18px;top:12px;font-weight:800;font-size:54px;color:var(--c);opacity:.10}
+.ico{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,white);margin-bottom:14px}
+.ico svg{width:26px;height:26px;stroke:var(--c);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.card h3{font-size:19px;margin-bottom:6px}
+.card p{font-size:14px;color:var(--mut);min-height:62px}
+.eq{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#F0F4F8;border-radius:10px;padding:8px 10px;margin:12px 0;color:var(--navy)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:11.5px;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c) 12%,white);color:var(--ink);font-weight:600}
+.go{margin-top:16px;font-weight:700;color:var(--c);font-size:14px}
+section{margin-top:64px}
+.kicker{font-size:12.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--teal);font-weight:700}
+h2{font-size:clamp(26px,3.4vw,36px);margin:6px 0 10px;letter-spacing:-.01em;color:var(--navy)}
+.sub{max-width:720px;color:var(--mut)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;margin-top:22px;box-shadow:0 14px 34px -26px rgba(11,37,69,.5)}
+/* tabs */
+.tabs{display:inline-flex;background:#E7EDF3;border-radius:12px;padding:4px;gap:2px;flex-wrap:wrap}
+.tab{border:0;background:transparent;font:inherit;font-weight:600;padding:8px 16px;border-radius:9px;cursor:pointer;color:var(--mut)}
+.tab[aria-selected=true]{background:#fff;color:var(--navy);box-shadow:0 2px 8px rgba(11,37,69,.15)}
+.tab.n[aria-selected=true]{color:#0e7d77}.tab.s[aria-selected=true]{color:#b36d0b}.tab.m[aria-selected=true]{color:var(--coral)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.kpi{background:#F4F7FA;border-radius:14px;padding:12px 14px;border:1px solid var(--line)}
+.kpi small{color:var(--mut);font-size:12px}.kpi b{display:block;font-size:19px;color:var(--navy)}
+.two{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}
+.chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
+.chart-box h3{color:var(--navy);font-size:15px;margin:0 0 8px}
+.selector{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:0 0 18px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.selector label{font-weight:700;color:var(--navy)}
+.selector select,.selector button{min-height:40px;border:1px solid var(--line);border-radius:9px;padding:7px 12px;font:inherit;background:#fff}
+.selector button{background:var(--navy);color:#fff;cursor:pointer}
+.history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.history-item button{border:1px solid var(--line);border-radius:8px;padding:6px 10px;color:var(--navy);background:#fff;cursor:pointer}
+.history-detail{margin-top:16px;padding:14px;border-radius:12px;background:#f4f7fa;overflow:auto}
+.history-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+.history-card{display:grid;gap:16px}
+.history-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.history-head h3{color:var(--navy);margin:0}
+.history-badges{display:flex;gap:8px;flex-wrap:wrap}
+.history-badge{padding:5px 10px;border-radius:999px;background:#e7edf3;color:var(--navy);font-size:12px;font-weight:700}
+.history-grid{display:grid;grid-template-columns:minmax(210px,.8fr) minmax(320px,1.2fr);gap:16px}
+.history-section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.history-section h4{margin:0 0 12px;color:var(--navy)}
+.history-load{border:0;border-radius:9px;padding:9px 12px;background:var(--teal);color:#fff;font-weight:700;cursor:pointer}
+.history-load:hover{filter:brightness(.94)}
+.history-chart-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.history-chart-grid canvas{height:280px}
+.parameter-list{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0}
+.parameter-list dt{font-weight:700;color:var(--navy)}
+.parameter-list dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:860px){.two{grid-template-columns:1fr}}
+@media(max-width:860px){.chart-grid{grid-template-columns:1fr}}
+canvas{width:100%;height:320px;display:block;background:#fff;border:1px solid var(--line);border-radius:14px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;margin-top:8px;color:var(--mut)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:8px 10px;border-bottom:2px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+td:first-child{font-weight:700;color:var(--navy)}
+.bad{color:var(--coral);font-weight:700}
+.note{margin-top:14px;padding:12px 14px;border-left:4px solid var(--amber);background:#FFF8EC;border-radius:0 10px 10px 0;font-size:14px}
+.mat{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#F0F4F8;padding:10px 14px;border-radius:10px;overflow:auto;white-space:pre;margin-top:12px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:20px}
+.m{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px}
+.m b{color:var(--navy)}.m code{display:block;margin-top:8px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--mut)}
+img.fig{width:100%;border:1px solid var(--line);border-radius:14px;margin-top:18px;background:#fff}
+.repo{font-family:ui-monospace,Consolas,monospace;font-size:13.5px;background:var(--navy);color:#cfe3f7;border-radius:14px;padding:18px 22px;white-space:pre;overflow:auto;margin-top:18px}
+.repo em{color:var(--amber);font-style:normal}
+/* drawer */
+.drawer{position:fixed;inset:0;background:rgba(7,26,51,.55);backdrop-filter:blur(4px);display:none;z-index:50;overflow:auto;padding:28px 16px}
+.drawer.open{display:block}
+.sheet{max-width:1040px;margin:auto;background:var(--bg);border-radius:22px;padding:28px;position:relative;animation:pop .28s ease}
+@keyframes pop{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+.close{position:absolute;right:16px;top:14px;border:0;background:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.sheet h2{margin-top:0}
+footer{text-align:center;color:var(--mut);font-size:13px;padding:30px 20px 50px}
+@media (prefers-reduced-motion:reduce){.gondola{animation:none;left:60%}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="cable"></div>
+  <div class="gondola" aria-hidden="true">
+    <svg width="64" height="82" viewBox="0 0 64 82"><line x1="32" y1="0" x2="32" y2="26" stroke="#9fc0e2" stroke-width="3"/><rect x="26" y="20" width="12" height="9" rx="2" fill="#F2A541"/><rect x="6" y="28" width="52" height="40" rx="9" fill="#E4572E"/><rect x="12" y="35" width="15" height="14" rx="3" fill="#cfe9ff"/><rect x="37" y="35" width="15" height="14" rx="3" fill="#cfe9ff"/><rect x="6" y="56" width="52" height="5" fill="#fff" opacity=".85"/></svg>
+  </div>
+  <svg class="mount" viewBox="0 0 1200 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 210V150L120 95 230 140 380 60 520 130 660 40 820 120 960 70 1100 125 1200 90V210Z" fill="#0f2f57" opacity=".75"/><path d="M0 210V175L150 135 300 170 470 110 620 165 780 100 930 160 1080 120 1200 150V210Z" fill="#081d3a"/></svg>
+  <div class="wrap">
+    <span class="badge"><i></i> Métodos Numéricos · Semana 2</span>
+    <h1>SIMTELE<span>-RISK</span></h1>
+    <p class="lead">Simulador de riesgo para un sistema de transporte por cable de alta montaña. Cuatro modelos físicos, una teoría de errores común y tres escenarios para ver cuándo los números se pueden creer.</p>
+    <div class="stats">
+      <div class="stat"><b>4</b><small>módulos físicos</small></div>
+      <div class="stat"><b>4</b><small>solvers A·x = b</small></div>
+      <div class="stat"><b>3</b><small>escenarios por módulo</small></div>
+      <div class="stat"><b>6</b><small>tablas en el DER</small></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="selector">
+    <label for="module-select">Seleccionar módulo</label>
+    <select id="module-select" aria-label="Módulo físico"></select>
+    <button id="open-selected" type="button">Abrir comparación</button>
+  </div>
+  <div class="cards" id="cards"></div>
+
+  <section id="sistemas">
+    <div class="kicker">Núcleo transversal</div>
+    <h2>Sistemas lineales y teoría de errores</h2>
+    <p class="sub">Los cuatro métodos resuelven el mismo sistema SPD de 4×4 con solución conocida x* = (1, 2, −1, 2). Cambia de escenario y observa qué pasa con la convergencia, el residual y el error real.</p>
+    <div class="panel" id="lin"></div>
+  </section>
+
+  <section id="historial">
+    <div class="kicker">Persistencia SQLite</div>
+    <h2>Historial de Simulaciones</h2>
+    <p class="sub">Ejecuciones guardadas en <code>database/simtele_risk.db</code>. Consulta parámetros, métricas e iteraciones persistidos, sin recalcular.</p>
+    <div class="panel" id="history"></div>
+  </section>
+
+  <section id="errores">
+    <div class="kicker">Marco de medición</div>
+    <h2>Cinco métricas, aplicadas a los cuatro casos</h2>
+    <div class="grid3">
+      <div class="m"><b>Error absoluto</b><code>Eₐ = ‖x_exacto − x_aprox‖∞</code></div>
+      <div class="m"><b>Error relativo</b><code>Eᵣ = Eₐ / ‖x_exacto‖∞</code></div>
+      <div class="m"><b>Error porcentual</b><code>Eₚ = Eᵣ · 100 %</code></div>
+      <div class="m"><b>Residual</b><code>r = b − A·x_aprox,  ‖r‖∞ = máxᵢ|rᵢ|</code></div>
+      <div class="m"><b>Condición y sensibilidad</b><code>κ(A) = ‖A‖·‖A⁻¹‖  ·  ‖δx‖/‖x‖ ≤ κ·‖δb‖/‖b‖</code></div>
+    </div>
+    <img class="fig" src="img/fig2_condicionamiento.png" alt="Impacto del número de condición sobre el error">
+  </section>
+
+  <section id="der">
+    <div class="kicker">Persistencia</div>
+    <h2>Modelo de datos y repositorio</h2>
+    <p class="sub">Cada experimento se guarda completo para poder reiniciar, recuperar y reproducir. Los scripts DDL están en <b>database/schema.sql</b>.</p>
+    <img class="fig" src="img/fig7_der.png" alt="Diagrama entidad-relación con 6 tablas">
+<div class="repo"><em>/simtele-risk-app</em>
+├── <em>/frontend</em>   interfaz con las 4 tarjetas del Inicio
+├── <em>/backend</em>    módulos numéricos (Python) y generador de resultados
+├── <em>/database</em>   schema.sql con las 6 tablas del DER
+├── <em>/figuras</em>    gráficos del informe
+└── README.md</div>
+  </section>
+</main>
+<footer>SIMTELE-RISK · Semana 2 · módulos, escenarios y comparativas reproducibles (semilla fija 2026).</footer>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/*__DATA__*/
+const ICONS={stop:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg>',
+gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+wave:'<svg viewBox="0 0 24 24"><path d="M2 12c2-6 4-6 6 0s4 6 6 0 4-6 6 0"/></svg>',
+signal:'<svg viewBox="0 0 24 24"><path d="M3 17l4-8 4 5 3-9 4 12 3-4"/></svg>'};
+const ESCN={NORMAL:["Normal","n"],ESTRES:["Estrés","s"],MAL_CONDICIONADO:["Mal condicionado","m"]};
+const $=s=>document.querySelector(s);
+
+function chart(cv,sc){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const g=cv.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  const L=58,Rr=14,T=14,Bt=40,pw=W-L-Rr,ph=H-T-Bt;
+  const ylog=!!sc.log,xlog=!!sc.xlog;
+  const series=sc.series.map(s=>({...s,points:s.x.map((x,i)=>({x,y:s.y[i]}))
+    .filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&(!xlog||p.x>0)&&(!ylog||p.y>0))}))
+    .filter(s=>s.points.length);
+  const xs=series.flatMap(s=>s.points.map(p=>p.x)),ys=series.flatMap(s=>s.points.map(p=>p.y));
+  if(!xs.length){g.fillStyle='#5C6B7A';g.font='14px system-ui';g.fillText('Sin datos para graficar',L,T+20);return}
+  const fx=v=>xlog?Math.log10(v):v,fy=v=>ylog?Math.log10(v):v;
+  let x0=Math.min(...xs.map(fx)),x1=Math.max(...xs.map(fx)),y0=Math.min(...ys.map(fy)),y1=Math.max(...ys.map(fy));
+  if(ylog){y0=Math.floor(y0);y1=Math.ceil(y1)}else{const p=(y1-y0)*.08||1;y0-=p;y1+=p}
+  const X=v=>L+(fx(v)-x0)/(x1-x0||1)*pw,Y=v=>T+ph-(fy(v)-y0)/(y1-y0||1)*ph;
+  g.font='11px system-ui';g.fillStyle='#5C6B7A';g.strokeStyle='#E3EAF1';g.lineWidth=1;
+  const ny=5;for(let i=0;i<=ny;i++){const v=y0+(y1-y0)*i/ny,yy=T+ph-ph*i/ny;g.beginPath();g.moveTo(L,yy);g.lineTo(L+pw,yy);g.stroke();
+    g.textAlign='right';g.fillText(ylog?'1e'+Math.round(v):(Math.abs(v)<.01&&v!==0?v.toExponential(0):+v.toPrecision(3)),L-6,yy+4)}
+  const nx=5;for(let i=0;i<=nx;i++){const v=x0+(x1-x0)*i/nx,xx=L+pw*i/nx;g.textAlign='center';g.fillText(xlog?('1e'+Math.round(v)):+((v)).toPrecision(3),xx,T+ph+16)}
+  g.fillStyle='#0B2545';g.font='600 12px system-ui';g.textAlign='center';g.fillText(sc.xl,L+pw/2,H-6);
+  g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);g.fillText(sc.yl,0,0);g.restore();
+  g.save();g.beginPath();g.rect(L,T,pw,ph);g.clip();
+  series.forEach(s=>{g.strokeStyle=g.fillStyle=s.color;g.lineWidth=s.w||2;g.setLineDash(s.dash?[6,4]:[]);
+    if(!s.only_pts){g.beginPath();s.points.forEach((p,i)=>{const px=X(p.x),py=Y(p.y);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke()}
+    if(s.pts){g.setLineDash([]);s.points.forEach(p=>{g.beginPath();g.arc(X(p.x),Y(p.y),s.big?6:3,0,7);if(s.big){g.lineWidth=2.4;g.stroke()}else g.fill()})}});
+  g.restore();
+}
+function legend(sc){return '<div class="legend">'+sc.series.map(s=>`<span><i style="background:${s.color}"></i>${s.name}</span>`).join('')+'</div>'}
+function table(h,r){return '<table><thead><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+r.map(row=>'<tr>'+row.map(c=>`<td class="${/NO|diverge/.test(c)?'bad':''}">${c}</td>`).join('')+'</tr>').join('')+'</tbody></table>'}
+function view(host,sc,extra){
+  const kpis=`<div class="kpis">${sc.kpis.map(k=>`<div class="kpi"><small>${k[0]}</small><b>${k[1]}</b></div>`).join('')}</div>`;
+  const results=`${table(sc.head,sc.rows)}${sc.note?`<div class="note">${sc.note}</div>`:''}${extra||''}`;
+  if(sc.errorSeries){
+    host.innerHTML=`${kpis}<div class="chart-grid">
+      <div class="chart-box"><h3>Solución física</h3><canvas class="solution-chart"></canvas>${legend(sc)}</div>
+      <div class="chart-box"><h3>Error / convergencia</h3><canvas class="error-chart"></canvas>${legend({series:sc.errorSeries})}</div>
+      </div><div class="panel">${results}</div>`;
+    requestAnimationFrame(()=>{chart(host.querySelector('.solution-chart'),sc);
+      chart(host.querySelector('.error-chart'),{series:sc.errorSeries,xl:sc.errorXl||sc.xl,
+        yl:sc.errorYl||'error absoluto',log:!!sc.errorLog,xlog:!!sc.errorXlog})});
+  }else{
+    host.innerHTML=`${kpis}<div class="two"><div><canvas></canvas>${legend(sc)}</div><div>${results}</div></div>`;
+    requestAnimationFrame(()=>chart(host.querySelector('canvas'),sc));
+  }
+}
+function tabs(host,scs,render){
+  const keys=Object.keys(scs);host.insertAdjacentHTML('afterbegin','<div class="tabs" role="tablist">'+keys.map((k,i)=>`<button class="tab ${ESCN[k][1]}" role="tab" aria-selected="${i==0}" data-k="${k}">${ESCN[k][0]}</button>`).join('')+'</div><div class="body"></div>');
+  const body=host.querySelector('.body');const go=k=>{host.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.k==k));render(body,scs[k],k)};
+  host.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.k));go(keys[0]);
+}
+/* tarjetas */
+$('#cards').innerHTML=DATA.modules.map(m=>`<button class="card" style="--c:${m.color}" data-id="${m.id}"><span class="num">${m.n}</span><div class="ico">${ICONS[m.icon]}</div><h3>${m.title}</h3><p>${m.q}</p><div class="eq">${m.eq}</div><div class="tags">${m.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="go">Ver simulación →</div></button>`).join('');
+$('#module-select').innerHTML=DATA.modules.map(m=>`<option value="${m.id}">${m.title}</option>`).join('');
+const dr=$('#drawer'),sh=$('#sheet');
+function open(id){const m=DATA.modules.find(x=>x.id==id);
+  sh.innerHTML=`<button class="close" aria-label="Cerrar">×</button><div class="kicker" style="color:${m.color}">Módulo ${m.n}</div><h2>${m.title}</h2><p class="sub">${m.q}</p><div class="eq" style="display:inline-block;margin-top:12px">${m.eq}</div><div class="panel" id="mp"></div>`;
+  dr.classList.add('open');document.body.style.overflow='hidden';tabs($('#mp'),m.sc,(b,s)=>view(b,s));
+  sh.querySelector('.close').onclick=close}
+function close(){dr.classList.remove('open');document.body.style.overflow=''}
+document.querySelectorAll('.card').forEach(c=>c.onclick=()=>open(c.dataset.id));
+$('#open-selected').onclick=()=>open($('#module-select').value);
+dr.onclick=e=>{if(e.target===dr)close()};document.addEventListener('keydown',e=>e.key=='Escape'&&close());
+/* sistemas lineales */
+tabs($('#lin'),DATA.lin,(b,s,k)=>{const A=s.A.map(r=>r.map(v=>v.toFixed(4).padStart(8)).join(' ')).join('\n');
+  view(b,s,`<div class="mat">A =\n${A}</div>`)});
+const historyHost=$('#history');
+if(!DATA.history.length){
+  historyHost.textContent='Todavía no hay simulaciones guardadas. Ejecuta backend/run_experiments.py y luego backend/build_frontend.py.';
+}else{
+  const detail=document.createElement('div');detail.className='history-detail';
+  detail.textContent='Selecciona una simulación para ver los datos recuperados desde SQLite.';
+
+  function formatSavedDate(value){
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime())) return value;
+    return new Intl.DateTimeFormat('es-BO',{dateStyle:'long',timeStyle:'medium'}).format(date);
+  }
+  function formatHistoryValue(value){
+    if(value==null) return '—';
+    if(typeof value==='number') return Number.isInteger(value)?String(value):
+      (Math.abs(value)<1e-4||Math.abs(value)>=1e6)?value.toExponential(4):String(Number(value.toPrecision(6)));
+    if(typeof value==='boolean') return value?'Sí':'No';
+    if(Array.isArray(value)) return `[${value.map(formatHistoryValue).join(', ')}]`;
+    if(typeof value==='object') return Object.entries(value).map(([key,v])=>`${key}: ${formatHistoryValue(v)}`).join(' · ');
+    return String(value);
+  }
+  function renderHistoryCard(item){
+    const data=item.detalle, parameters=data.parametros?.parametros||{};
+    detail.replaceChildren();
+    const card=document.createElement('div');card.className='history-card';
+    const head=document.createElement('div');head.className='history-head';
+    const heading=document.createElement('div');
+    const title=document.createElement('h3');title.textContent=`Simulación #${item.simulacion_id}`;
+    const date=document.createElement('p');date.className='sub';date.textContent=formatSavedDate(item.fecha);
+    heading.append(title,date);
+    const badges=document.createElement('div');badges.className='history-badges';
+    const moduleBadge=document.createElement('span');moduleBadge.className='history-badge';
+    moduleBadge.textContent=item.modulo;
+    const scenarioBadge=document.createElement('span');scenarioBadge.className='history-badge';
+    scenarioBadge.textContent=ESCN[item.escenario]?.[0]||item.escenario;
+    badges.append(moduleBadge,scenarioBadge);
+    head.append(heading,badges);
+
+    const grid=document.createElement('div');grid.className='history-grid';
+    const inputSection=document.createElement('div');inputSection.className='history-section';
+    const inputTitle=document.createElement('h4');inputTitle.textContent='Parámetros de entrada';
+    const inputList=document.createElement('dl');inputList.className='parameter-list';
+    [['Módulo',item.modulo],['Escenario',ESCN[item.escenario]?.[0]||item.escenario],
+     ...Object.entries(parameters)].forEach(([key,value])=>{
+      const dt=document.createElement('dt');dt.textContent=key;
+      const dd=document.createElement('dd');dd.textContent=formatHistoryValue(value);
+      inputList.append(dt,dd);
+    });
+    inputSection.append(inputTitle,inputList);
+
+    const approximationSection=document.createElement('div');approximationSection.className='history-section';
+    const approximationTitle=document.createElement('h4');approximationTitle.textContent='Resultado de la aproximación';
+    const approximationTable=document.createElement('table');
+    approximationTable.innerHTML='<thead><tr><th>Método utilizado</th><th>Resultado aproximado</th><th>Convergencia</th></tr></thead>';
+    const tbody=document.createElement('tbody');
+    (data.metodos||[]).forEach(method=>{
+      const row=document.createElement('tr');
+      const cells=[];
+      [method.metodo,
+       method.aproximacion?.x!==undefined?method.aproximacion.x:
+         method.aproximacion?.aproximacion!==undefined?method.aproximacion.aproximacion:
+         method.aproximacion,
+       method.metricas_error?.convergio!==undefined?(method.metricas_error.convergio?'Sí':'No'):
+         method.aproximacion?.convergio!==undefined?(method.aproximacion.convergio?'Sí':'No'):'—'
+      ].forEach(value=>{
+        const td=document.createElement('td');td.textContent=formatHistoryValue(value);cells.push(td);
+      });
+      cells.forEach(td=>row.append(td));tbody.append(row);
+    });
+    approximationTable.append(tbody);
+    approximationSection.append(approximationTitle,approximationTable);
+    grid.append(inputSection,approximationSection);
+
+    const metricsSection=document.createElement('div');metricsSection.className='history-section';
+    const metricsTitle=document.createElement('h4');metricsTitle.textContent='Métricas de Error';
+    const metricsTable=document.createElement('table');
+    metricsTable.innerHTML='<thead><tr><th>Método</th><th>Error absoluto</th><th>Error relativo</th><th>Error porcentual</th><th>Residuo</th><th>Iteraciones</th></tr></thead>';
+    const metricsBody=document.createElement('tbody');
+    (data.metodos||[]).forEach(method=>{
+      const metrics=method.metricas_error||method.aproximacion||{};
+      const row=document.createElement('tr');
+      [method.metodo,metrics.error_abs,metrics.error_rel,metrics.error_pct,metrics.residual,
+       method.iteraciones??method.iteraciones_persistidas??'—'].forEach((value,index)=>{
+        const td=document.createElement('td');
+        td.textContent=index===2||index===3?formatHistoryValue(value===null?null:(Number(value)*100)):formatHistoryValue(value);
+        row.append(td);
+      });
+      // Error relativo and percent may arrive already in separate fields.
+      const relIndex=row.children[2], pctIndex=row.children[3];
+      if(metrics.error_rel!==null&&metrics.error_rel!==undefined){
+        relIndex.textContent=formatHistoryValue(metrics.error_rel);
+      }
+      if(metrics.error_pct!==null&&metrics.error_pct!==undefined){
+        pctIndex.textContent=formatHistoryValue(metrics.error_pct)+' %';
+      }
+      metricsBody.append(row);
+    });
+    metricsTable.append(metricsBody);
+    metricsSection.append(metricsTitle,metricsTable);
+
+    const load=document.createElement('button');load.type='button';load.className='history-load';
+    load.textContent='Cargar en visor principal';
+    load.onclick=()=>loadHistoryInViewer(item);
+
+    card.append(head,grid,metricsSection,load);
+    detail.append(card);
+  }
+
+  function loadHistoryInViewer(item){
+    const data=item.detalle;
+    const moduleId=data.visor_module_id;
+    if(!moduleId){
+      $('#lin').scrollIntoView({behavior:'smooth',block:'start'});
+      const banner=document.createElement('div');banner.className='note';
+      banner.textContent=`Datos SQLite cargados: ${item.modulo} · ${ESCN[item.escenario]?.[0]||item.escenario} · simulación #${item.simulacion_id}`;
+      const linHost=$('#lin');
+      linHost.prepend(banner);
+      return;
+    }
+    open(moduleId);
+    const mp=$('#mp');
+    mp.replaceChildren();
+    const banner=document.createElement('div');banner.className='note';
+    banner.textContent=`Datos guardados cargados · simulación #${item.simulacion_id} · ${formatSavedDate(item.fecha)}`;
+    mp.append(banner);
+
+    const methods=(data.metodos||[]);
+    const tableHost=document.createElement('div');tableHost.className='history-section';
+    tableHost.style.marginTop='16px';
+    const title=document.createElement('h4');title.textContent='Tabla cargada desde SQLite';
+    const table=document.createElement('table');
+    table.innerHTML='<thead><tr><th>Método</th><th>Error absoluto</th><th>Error relativo</th><th>Residuo</th><th>Iteraciones</th></tr></thead>';
+    const tbody=document.createElement('tbody');
+    methods.forEach(method=>{
+      const metrics=method.metricas_error||{};
+      const tr=document.createElement('tr');
+      [method.metodo,metrics.error_abs,metrics.error_rel,metrics.residual,method.iteraciones].forEach(value=>{
+        const td=document.createElement('td');td.textContent=formatHistoryValue(value);tr.append(td);
+      });
+      tbody.append(tr);
+    });
+    table.append(tbody);tableHost.append(title,table);mp.append(tableHost);
+
+    const chartGrid=document.createElement('div');chartGrid.className='history-chart-grid';
+    const chartOne=document.createElement('div');chartOne.className='chart-box';
+    const chartOneTitle=document.createElement('h3');chartOneTitle.textContent='Solución / trayectoria guardada';
+    chartOne.append(chartOneTitle);
+    const solutionCanvas=document.createElement('canvas');solutionCanvas.className='history-solution';
+    chartOne.append(solutionCanvas);
+    const chartTwo=document.createElement('div');chartTwo.className='chart-box';
+    const chartTwoTitle=document.createElement('h3');chartTwoTitle.textContent='Error / convergencia guardada';
+    chartTwo.append(chartTwoTitle);
+    const errorCanvas=document.createElement('canvas');errorCanvas.className='history-error';
+    chartTwo.append(errorCanvas);chartGrid.append(chartOne,chartTwo);mp.append(chartGrid);
+
+    const visor=data.visor||{solution:[],error:[]};
+    const solutionSeries=(visor.solution||[])
+      .map((series,index)=>({name:series.name||`Serie ${index+1}`,color:series.color||['#0B2545','#12A19A','#E4572E','#F2A541'][index%4],
+                             x:(series.x||[]).map((x)=>Number(x)),
+                             y:series.y||[],pts:!!series.pts,only_pts:!!series.pts,w:2}))
+      .filter(series=>series.x.length&&series.y.length);
+    const residualSeries=(visor.error||[]).filter(series=>Array.isArray(series.y)&&Array.isArray(series.x))
+      .map((series,index)=>({name:series.name||`Residual ${index+1}`,color:['#E4572E','#F2A541','#12A19A','#6A4C93'][index%4],
+                             x:series.x,y:series.y,w:2}));
+    const metricSeries=(visor.error||[]).filter(series=>series.error_abs!==null&&series.error_abs!==undefined)
+      .map((series,index)=>({name:series.name||`Error ${index+1}`,color:['#E4572E','#F2A541','#12A19A','#6A4C93'][index%4],
+                             x:[index+1],y:[Number(series.error_abs)],w:2,pts:true}));
+    requestAnimationFrame(()=>{
+      chart(solutionCanvas,{series:solutionSeries,xl:'Variable independiente',yl:'Valor físico guardado',log:false});
+      chart(errorCanvas,{series:residualSeries.length?residualSeries:metricSeries,
+        xl:residualSeries.length?'Iteración':'Método',yl:'Error o residual',log:true});
+    });
+  }
+
+  DATA.history.forEach(item=>{
+    const row=document.createElement('div');row.className='history-item';
+    const label=document.createElement('span');
+    label.textContent=`#${item.simulacion_id} · ${item.modulo} · ${ESCN[item.escenario]?.[0]||item.escenario} · ${formatSavedDate(item.fecha)}`;
+    const button=document.createElement('button');button.type='button';button.textContent='Ver datos guardados';
+    button.onclick=()=>renderHistoryCard(item);
+    row.append(label,button);historyHost.append(row);
+  });
+  historyHost.append(detail);
+}
+addEventListener('resize',()=>{document.querySelectorAll('canvas').forEach(()=>{})});
+</script>
+</body>
+</html>
